@@ -7,7 +7,10 @@ import com.smart.drop.iam.infrastructure.persistence.jpa.repositories.UserJpaRep
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 @Component
 public class IamDataInitializer implements CommandLineRunner {
@@ -16,6 +19,7 @@ public class IamDataInitializer implements CommandLineRunner {
 
     private final UserJpaRepository userRepository;
     private final RoleJpaRepository roleRepository;
+    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     public IamDataInitializer(UserJpaRepository userRepository, RoleJpaRepository roleRepository) {
         this.userRepository = userRepository;
@@ -24,31 +28,32 @@ public class IamDataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (userRepository.count() > 0) {
-            log.info("[IAM Service] Semillero omitido: Ya existen registros de usuarios.");
+        log.info("[IAM Service] Verificando roles y cuentas demo iniciales...");
+
+        RoleEntity roleUser = ensureRole("ROLE_USER", "Usuario Estándar");
+        RoleEntity roleAdmin = ensureRole("ROLE_ADMIN", "Administrador Global");
+        RoleEntity roleBrewer = ensureRole("ROLE_BREWER", "Operador Cervecero");
+
+        String demoHash = passwordEncoder.encode("SmartDrop2026!");
+
+        ensureDemoUser("Juan Pérez (Residencial)", "demo@smartdrop.io", demoHash, List.of(roleUser));
+        ensureDemoUser("Carlos Bohórquez (Cerveza Bohórquez)", "brewer@bohorquez.pe", demoHash, List.of(roleBrewer, roleUser));
+        ensureDemoUser("Marco Ochante (Admin)", "admin@smartdrop.io", demoHash, List.of(roleAdmin));
+
+        log.info("[IAM Service] Cuentas demo y roles verificados correctamente.");
+    }
+
+    private RoleEntity ensureRole(String name, String description) {
+        return roleRepository.findByName(name)
+                .orElseGet(() -> roleRepository.save(new RoleEntity(name, description)));
+    }
+
+    private void ensureDemoUser(String fullName, String email, String encodedPassword, List<RoleEntity> roles) {
+        if (userRepository.findByEmail(email).isPresent()) {
             return;
         }
-
-        log.info("[IAM Service] Sembrando usuarios y roles iniciales...");
-
-        // Roles
-        RoleEntity roleUser = roleRepository.save(new RoleEntity("ROLE_USER", "Usuario Estándar"));
-        RoleEntity roleAdmin = roleRepository.save(new RoleEntity("ROLE_ADMIN", "Administrador Global"));
-        RoleEntity roleBrewer = roleRepository.save(new RoleEntity("ROLE_BREWER", "Operador Cervecero"));
-
-        // Usuarios (Contraseña de prueba: 'SmartDrop2026!')
-        UserEntity userDemo = new UserEntity("Juan Pérez (Residencial)", "demo@smartdrop.io", "$2a$10$wTqKx7MfvT6K.8JjF0Yykeu3W1eY8M3K8Qc9h2eL8y6v2W0z9oZ9K");
-        userDemo.getRoles().add(roleUser);
-        userRepository.save(userDemo);
-
-        UserEntity userBrewer = new UserEntity("Carlos Bohórquez (Cerveza Bohórquez)", "brewer@bohorquez.pe", "$2a$10$wTqKx7MfvT6K.8JjF0Yykeu3W1eY8M3K8Qc9h2eL8y6v2W0z9oZ9K");
-        userBrewer.getRoles().add(roleBrewer);
-        userRepository.save(userBrewer);
-
-        UserEntity userAdmin = new UserEntity("Marco Ochante (Admin)", "admin@smartdrop.io", "$2a$10$wTqKx7MfvT6K.8JjF0Yykeu3W1eY8M3K8Qc9h2eL8y6v2W0z9oZ9K");
-        userAdmin.getRoles().add(roleAdmin);
-        userRepository.save(userAdmin);
-
-        log.info("[IAM Service] Sembrado completado: 3 roles y 3 usuarios creados.");
+        UserEntity user = new UserEntity(fullName, email, encodedPassword);
+        user.getRoles().addAll(roles);
+        userRepository.save(user);
     }
 }
