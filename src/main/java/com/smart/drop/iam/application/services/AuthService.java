@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -87,6 +88,7 @@ public class AuthService {
         if (Boolean.TRUE.equals(user.getIsTwoFactorEnabled())) {
             String code = String.format("%06d", secureRandom.nextInt(1_000_000));
             user.setTwoFactorCode(code);
+            user.setTwoFactorCodeExpiresAt(LocalDateTime.now().plusMinutes(5));
             userRepository.update(user);
             throw new TwoFactorRequiredException(email, code);
         }
@@ -127,13 +129,36 @@ public class AuthService {
     public User verify2FA(String email, String code) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> UserNotFoundException.withEmail(email));
-                
+
+        if (user.getTwoFactorCodeExpiresAt() != null && LocalDateTime.now().isAfter(user.getTwoFactorCodeExpiresAt())) {
+            throw new IllegalArgumentException("2FA code expired");
+        }
+
         if (code == null || !code.equals(user.getTwoFactorCode())) {
             throw new IllegalArgumentException("Invalid 2FA code");
         }
-        
+
         user.setTwoFactorCode(null);
+        user.setTwoFactorCodeExpiresAt(null);
         return userRepository.update(user);
+    }
+
+    /**
+     * Regenera un código OTP temporal (5 min) para usuarios con 2FA habilitado.
+     */
+    public String resend2FACode(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> UserNotFoundException.withEmail(email));
+
+        if (!Boolean.TRUE.equals(user.getIsTwoFactorEnabled())) {
+            throw new IllegalStateException("Two-factor authentication is not enabled for this account");
+        }
+
+        String code = String.format("%06d", secureRandom.nextInt(1_000_000));
+        user.setTwoFactorCode(code);
+        user.setTwoFactorCodeExpiresAt(LocalDateTime.now().plusMinutes(5));
+        userRepository.update(user);
+        return code;
     }
 
     public void changePassword(String email, String currentPassword, String newPassword) {

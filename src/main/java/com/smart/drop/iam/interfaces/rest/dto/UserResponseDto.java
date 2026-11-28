@@ -2,9 +2,10 @@ package com.smart.drop.iam.interfaces.rest.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
- * Record DTO para respuestas de usuario con soporte de token JWT.
+ * Record DTO para respuestas de usuario con soporte de token JWT y roles RBAC.
  */
 @Schema(description = "Datos de perfil y autenticación del usuario")
 public record UserResponseDto(
@@ -22,9 +23,16 @@ public record UserResponseDto(
 
         @Schema(description = "Token JWT de acceso emitido tras autenticación exitosa",
                 example = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ2YWxlcmlhLmJyZXdlckBhcnRlc2FuYWwucGUiLCJ1c2VySWQiOjJ9.xyz")
-        String token
+        String token,
+
+        @Schema(description = "Roles RBAC asignados al usuario", example = "[\"ROLE_ADMIN\"]")
+        List<String> roles
 ) {
     public UserResponseDto(Integer userId, String fullName, String email, LocalDateTime createdAt) {
-        this(userId, fullName, email, createdAt, null);
+        this(userId, fullName, email, createdAt, null, List.of());
+    }
+
+    public UserResponseDto(Integer userId, String fullName, String email, LocalDateTime createdAt, String token) {
+        this(userId, fullName, email, createdAt, token, List.of());
     }
 }

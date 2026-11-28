@@ -32,6 +32,7 @@ public class UserRepositoryAdapter implements UserRepository {
         entity.setResetToken(user.getResetToken());
         entity.setIsTwoFactorEnabled(user.getIsTwoFactorEnabled() != null ? user.getIsTwoFactorEnabled() : false);
         entity.setTwoFactorCode(user.getTwoFactorCode());
+        entity.setTwoFactorCodeExpiresAt(user.getTwoFactorCodeExpiresAt());
         UserEntity saved = userJpaRepository.save(entity);
         return toDomainModel(saved);
     }
@@ -74,6 +75,7 @@ public class UserRepositoryAdapter implements UserRepository {
         entity.setResetToken(user.getResetToken());
         entity.setIsTwoFactorEnabled(user.getIsTwoFactorEnabled() != null ? user.getIsTwoFactorEnabled() : false);
         entity.setTwoFactorCode(user.getTwoFactorCode());
+        entity.setTwoFactorCodeExpiresAt(user.getTwoFactorCodeExpiresAt());
 
         // Actualiza los roles
         entity.setRoles(user.getRoles().stream()
@@ -128,7 +130,8 @@ public class UserRepositoryAdapter implements UserRepository {
                 entity.getCreatedAt(),
                 entity.getResetToken(),
                 entity.getIsTwoFactorEnabled(),
-                entity.getTwoFactorCode()
+                entity.getTwoFactorCode(),
+                entity.getTwoFactorCodeExpiresAt()
         );
     }
 }

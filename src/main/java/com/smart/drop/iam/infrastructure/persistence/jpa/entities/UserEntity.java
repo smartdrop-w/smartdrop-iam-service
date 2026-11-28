@@ -38,6 +38,9 @@ public class UserEntity extends AuditableModel {
     @Column(name = "TwoFactorCode", length = 6)
     private String twoFactorCode;
 
+    @Column(name = "TwoFactorCodeExpiresAt")
+    private LocalDateTime twoFactorCodeExpiresAt;
+
     @ManyToMany(cascade = {CascadeType.MERGE}, fetch = FetchType.EAGER)
     @JoinTable(
             name = "UserRoles",
@@ -113,6 +116,14 @@ public class UserEntity extends AuditableModel {
 
     public void setTwoFactorCode(String twoFactorCode) {
         this.twoFactorCode = twoFactorCode;
+    }
+
+    public LocalDateTime getTwoFactorCodeExpiresAt() {
+        return twoFactorCodeExpiresAt;
+    }
+
+    public void setTwoFactorCodeExpiresAt(LocalDateTime twoFactorCodeExpiresAt) {
+        this.twoFactorCodeExpiresAt = twoFactorCodeExpiresAt;
     }
 
     public Set<RoleEntity> getRoles() {
