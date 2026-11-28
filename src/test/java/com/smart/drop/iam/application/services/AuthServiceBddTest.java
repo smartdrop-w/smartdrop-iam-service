@@ -142,6 +142,25 @@ class AuthServiceBddTest {
         assertThatThrownBy(() -> authService.loginUser(email, password))
                 .isInstanceOf(TwoFactorRequiredException.class);
         assertThat(userWith2FA.getTwoFactorCode()).isNotNull().hasSize(6);
+        assertThat(userWith2FA.getTwoFactorCodeExpiresAt()).isNotNull();
         verify(userRepository, times(1)).update(userWith2FA);
+    }
+
+    @Test
+    @DisplayName("US14 Escenario 7: Rechazo de codigo 2FA expirado y regeneracion mediante resend2FACode")
+    void shouldRejectExpiredTwoFactorCodeAndAllowResend() {
+        String email = "expired@smartdrop.pe";
+        User userWithExpiredOtp = User.createFromDatabase(8, "Expired OTP User", email, "SecurePass!",
+                new HashSet<>(), LocalDateTime.now(), null, true, "123456", LocalDateTime.now().minusMinutes(1));
+        when(userRepository.findByEmail(email)).thenReturn(Optional.of(userWithExpiredOtp));
+        when(userRepository.update(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThatThrownBy(() -> authService.verify2FA(email, "123456"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("expired");
+
+        String newCode = authService.resend2FACode(email);
+        assertThat(newCode).isNotNull().hasSize(6);
+        assertThat(userWithExpiredOtp.getTwoFactorCodeExpiresAt()).isAfter(LocalDateTime.now());
     }
 }
