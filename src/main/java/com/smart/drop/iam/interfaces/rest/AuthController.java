@@ -2,6 +2,7 @@ package com.smart.drop.iam.interfaces.rest;
 
 import com.smart.drop.iam.application.services.AuthService;
 import com.smart.drop.iam.domain.exceptions.TwoFactorRequiredException;
+import com.smart.drop.iam.domain.model.Role;
 import com.smart.drop.iam.domain.model.User;
 import com.smart.drop.iam.infrastructure.security.jwt.JwtTokenService;
 import com.smart.drop.iam.interfaces.rest.dto.*;
@@ -60,12 +61,13 @@ public class AuthController {
         try {
             User user = authService.loginUser(request.email(), request.password());
             String token = jwtTokenService.generateToken(user);
-            UserResponseDto response = new UserResponseDto(user.getId(), user.getFullName(), user.getEmail(), user.getCreatedAt(), token);
+            UserResponseDto response = toUserResponseDto(user, token);
             return ResponseEntity.ok(response);
         } catch (TwoFactorRequiredException e) {
             return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of(
                     "requires2FA", true,
                     "simulatedCode", e.getSimulatedCode(),
+                    "expiresInSeconds", 300,
                     "message", "A 6-digit code has been sent to your email."
             ));
         }
@@ -137,8 +139,25 @@ public class AuthController {
     public ResponseEntity<UserResponseDto> verify2FA(@Valid @RequestBody Verify2FARequestDto request) {
         User user = authService.verify2FA(request.email(), request.code());
         String token = jwtTokenService.generateToken(user);
-        UserResponseDto response = new UserResponseDto(user.getId(), user.getFullName(), user.getEmail(), user.getCreatedAt(), token);
+        UserResponseDto response = toUserResponseDto(user, token);
         return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Reenviar código OTP 2FA", description = "Regenera un código OTP temporal de 6 dígitos con vigencia de 5 minutos en modo sandbox.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Nuevo código OTP emitido"),
+            @ApiResponse(responseCode = "400", description = "2FA no habilitado para la cuenta"),
+            @ApiResponse(responseCode = "404", description = "Usuario no encontrado")
+    })
+    @PostMapping("/2fa/resend")
+    public ResponseEntity<?> resend2FA(@Valid @RequestBody Enable2FARequestDto request) {
+        String code = authService.resend2FACode(request.email());
+        return ResponseEntity.ok(Map.of(
+                "requires2FA", true,
+                "simulatedCode", code,
+                "expiresInSeconds", 300,
+                "message", "A new 6-digit verification code has been generated."
+        ));
     }
 
     @Operation(summary = "Cambiar contraseña de usuario", description = "Permite cambiar la clave confirmando la contraseña actual.")
@@ -257,12 +276,19 @@ public class AuthController {
     }
 
     private UserResponseDto toUserResponseDto(User user) {
+        return toUserResponseDto(user, null);
+    }
+
+    private UserResponseDto toUserResponseDto(User user, String token) {
+        List<String> roleNames = user.getRoles() == null ? List.of() :
+                user.getRoles().stream().map(Role::getName).toList();
         return new UserResponseDto(
                 user.getId(),
                 user.getFullName(),
                 user.getEmail(),
                 user.getCreatedAt(),
-                null
+                token,
+                roleNames
         );
     }
 }

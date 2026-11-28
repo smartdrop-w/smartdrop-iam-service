@@ -19,8 +19,13 @@ public class User {
     private String resetToken;
     private Boolean isTwoFactorEnabled;
     private String twoFactorCode;
+    private LocalDateTime twoFactorCodeExpiresAt;
 
     public User(Integer id, String fullName, String email, String passwordHash, LocalDateTime createdAt, Set<Role> roles, String resetToken, Boolean isTwoFactorEnabled, String twoFactorCode) {
+        this(id, fullName, email, passwordHash, createdAt, roles, resetToken, isTwoFactorEnabled, twoFactorCode, null);
+    }
+
+    public User(Integer id, String fullName, String email, String passwordHash, LocalDateTime createdAt, Set<Role> roles, String resetToken, Boolean isTwoFactorEnabled, String twoFactorCode, LocalDateTime twoFactorCodeExpiresAt) {
         this.id = id;
         this.fullName = fullName;
         this.email = email;
@@ -30,6 +35,7 @@ public class User {
         this.resetToken = resetToken;
         this.isTwoFactorEnabled = isTwoFactorEnabled;
         this.twoFactorCode = twoFactorCode;
+        this.twoFactorCodeExpiresAt = twoFactorCodeExpiresAt;
     }
 
     // Factory method para crear un nuevo usuario
@@ -43,15 +49,19 @@ public class User {
         if (passwordHash == null || passwordHash.isBlank()) {
             throw new IllegalArgumentException("passwordHash cannot be null or blank");
         }
-        return new User(null, fullName, email, passwordHash, LocalDateTime.now(), new HashSet<>(), null, false, null);
+        return new User(null, fullName, email, passwordHash, LocalDateTime.now(), new HashSet<>(), null, false, null, null);
     }
 
     // Factory method para crear un usuario desde BD (con ID)
     public static User createFromDatabase(Integer id, String fullName, String email, String passwordHash, Set<Role> roles, LocalDateTime createdAt, String resetToken, Boolean isTwoFactorEnabled, String twoFactorCode) {
+        return createFromDatabase(id, fullName, email, passwordHash, roles, createdAt, resetToken, isTwoFactorEnabled, twoFactorCode, null);
+    }
+
+    public static User createFromDatabase(Integer id, String fullName, String email, String passwordHash, Set<Role> roles, LocalDateTime createdAt, String resetToken, Boolean isTwoFactorEnabled, String twoFactorCode, LocalDateTime twoFactorCodeExpiresAt) {
         if (id == null || id <= 0) {
             throw new IllegalArgumentException("id must be a positive integer");
         }
-        return new User(id, fullName, email, passwordHash, createdAt, roles, resetToken, isTwoFactorEnabled, twoFactorCode);
+        return new User(id, fullName, email, passwordHash, createdAt, roles, resetToken, isTwoFactorEnabled, twoFactorCode, twoFactorCodeExpiresAt);
     }
 
     // Getters
@@ -109,6 +119,14 @@ public class User {
 
     public void setTwoFactorCode(String twoFactorCode) {
         this.twoFactorCode = twoFactorCode;
+    }
+
+    public LocalDateTime getTwoFactorCodeExpiresAt() {
+        return twoFactorCodeExpiresAt;
+    }
+
+    public void setTwoFactorCodeExpiresAt(LocalDateTime twoFactorCodeExpiresAt) {
+        this.twoFactorCodeExpiresAt = twoFactorCodeExpiresAt;
     }
 
     // Methods de negocio
