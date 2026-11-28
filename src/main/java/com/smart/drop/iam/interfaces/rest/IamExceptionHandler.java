@@ -1,5 +1,6 @@
 package com.smart.drop.iam.interfaces.rest;
 
+import com.smart.drop.iam.domain.exceptions.AccountLockedException;
 import com.smart.drop.iam.domain.exceptions.RoleAlreadyExistsException;
 import com.smart.drop.iam.domain.exceptions.RoleNotFoundException;
 import com.smart.drop.iam.domain.exceptions.UserAlreadyExistsException;
@@ -46,6 +47,12 @@ public class IamExceptionHandler {
     @ResponseStatus(HttpStatus.CONFLICT)
     ErrorResponse handleUserAlreadyHasRole(UserAlreadyHasRoleException ex) {
         return ErrorResponse.create(ex, HttpStatusCode.valueOf(HttpStatus.CONFLICT.value()), ex.getMessage());
+    }
+
+    @ExceptionHandler(AccountLockedException.class)
+    @ResponseStatus(HttpStatus.LOCKED)
+    ErrorResponse handleAccountLocked(AccountLockedException ex) {
+        return ErrorResponse.create(ex, HttpStatusCode.valueOf(HttpStatus.LOCKED.value()), ex.getMessage());
     }
 
 }
