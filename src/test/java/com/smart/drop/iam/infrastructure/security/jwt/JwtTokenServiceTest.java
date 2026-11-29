@@ -82,4 +82,21 @@ class JwtTokenServiceTest {
         assertThat(jwtTokenService.validateToken(null).valid()).isFalse();
         assertThat(jwtTokenService.validateToken("   ").valid()).isFalse();
     }
+
+    @Test
+    @DisplayName("Debe invalidar un token revocado al consultar la blacklist")
+    void shouldRejectRevokedToken() {
+        User user = User.createFromDatabase(11, "Marco Admin", "admin@smartdrop.io",
+                "Hash", Set.of(), LocalDateTime.now(), null, false, null);
+        String token = jwtTokenService.generateToken(user);
+
+        assertThat(jwtTokenService.validateToken(token).valid()).isTrue();
+
+        ValidateTokenResponseDto revoked = jwtTokenService.revokeToken(token);
+        assertThat(revoked.valid()).isTrue();
+
+        ValidateTokenResponseDto afterLogout = jwtTokenService.validateToken(token);
+        assertThat(afterLogout.valid()).isFalse();
+        assertThat(afterLogout.message()).contains("revoked");
+    }
 }

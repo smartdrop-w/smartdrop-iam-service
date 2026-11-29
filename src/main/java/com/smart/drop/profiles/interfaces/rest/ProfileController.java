@@ -52,28 +52,6 @@ public class ProfileController {
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
     }
 
-    @Operation(summary = "Obtener perfil por ID", description = "Recupera la información completa del perfil por su identificador único.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Perfil encontrado", content = @Content(schema = @Schema(implementation = ProfileResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Perfil no encontrado")
-    })
-    @GetMapping("/{profileId}")
-    public ResponseEntity<ProfileResponse> getById(@PathVariable Integer profileId) {
-        return profileService.getProfileById(profileId)
-                .map(profile -> ResponseEntity.ok(toResponse(profile)))
-                .orElseGet(() -> ResponseEntity.notFound().build());
-    }
-
-    @Operation(summary = "Listar todos los perfiles", description = "Retorna la colección completa de perfiles registrados.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Lista de perfiles obtenida exitosamente")
-    })
-    @GetMapping
-    public ResponseEntity<List<ProfileResponse>> getAll() {
-        List<ProfileResponse> data = profileService.getAllProfiles().stream().map(this::toResponse).toList();
-        return ResponseEntity.ok(data);
-    }
-
     @Operation(summary = "Obtener perfil por userId", description = "Recupera el perfil asociado a una cuenta de IAM específica.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Perfil encontrado", content = @Content(schema = @Schema(implementation = ProfileResponse.class))),
@@ -104,17 +82,6 @@ public class ProfileController {
                 request.notificationsEnabled()
         );
         return ResponseEntity.ok(toResponse(updated));
-    }
-
-    @Operation(summary = "Eliminar perfil", description = "Elimina permanentemente el registro de perfil.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Perfil eliminado exitosamente"),
-            @ApiResponse(responseCode = "404", description = "Perfil no encontrado")
-    })
-    @DeleteMapping("/{profileId}")
-    public ResponseEntity<Void> delete(@PathVariable Integer profileId) {
-        profileService.deleteProfile(profileId);
-        return ResponseEntity.noContent().build();
     }
 
     private ProfileResponse toResponse(Profile profile) {
