@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,6 +35,9 @@ public class AuthController {
     private final JwtTokenService jwtTokenService;
     private final LoginProtectionService loginProtectionService;
     private final SecurityEventService securityEventService;
+
+    @Value("${smartdrop.auth.sandbox-reset:false}")
+    private boolean sandboxReset;
 
     public AuthController(
             AuthService authService,
@@ -172,7 +176,10 @@ public class AuthController {
     public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequestDto request) {
         String token = authService.generatePasswordResetToken(request.email());
         securityEventService.record(null, request.email(), "PASSWORD_RESET_REQUESTED", "Generated password reset token");
-        return ResponseEntity.ok(Map.of("success", true, "token", token, "message", "Recovery link simulated in console."));
+        if (sandboxReset) {
+            return ResponseEntity.ok(Map.of("success", true, "token", token, "message", "Recovery link simulated in console."));
+        }
+        return ResponseEntity.ok(Map.of("success", true, "message", "Recovery instructions processed."));
     }
 
     @Operation(summary = "Restablecer contraseña con token", description = "Actualiza la contraseña utilizando un token válido de recuperación.")
