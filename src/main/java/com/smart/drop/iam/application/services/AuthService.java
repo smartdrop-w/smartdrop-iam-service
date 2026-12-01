@@ -10,11 +10,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Servicio de aplicación para autenticación utilizando inyección de dependencias.
@@ -28,6 +31,7 @@ public class AuthService {
     private final RoleRepository roleRepository;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final SecureRandom secureRandom = new SecureRandom();
+    private final Map<String, Instant> resetTokenExpiries = new ConcurrentHashMap<>();
 
     public AuthService(UserRepository userRepository, RoleRepository roleRepository) {
         this.userRepository = userRepository;
@@ -107,16 +111,23 @@ public class AuthService {
         String token = UUID.randomUUID().toString();
         user.setResetToken(token);
         userRepository.update(user);
+        resetTokenExpiries.put(token, Instant.now().plusSeconds(600));
         return token;
     }
 
     public void resetPassword(String token, String newPassword) {
+        Instant expiry = resetTokenExpiries.get(token);
+        if (expiry != null && Instant.now().isAfter(expiry)) {
+            resetTokenExpiries.remove(token);
+            throw new InvalidTokenException();
+        }
         User user = userRepository.findByResetToken(token)
                 .orElseThrow(InvalidTokenException::new);
                 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         user.setResetToken(null);
         userRepository.update(user);
+        resetTokenExpiries.remove(token);
     }
 
     public void enable2FA(String email) {

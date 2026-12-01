@@ -17,8 +17,9 @@ public class LoginProtectionService {
     public static final int MAX_FAILED_ATTEMPTS = 5;
     private static final long LOCK_DURATION_SECONDS = 300;
 
-    private record AttemptState(int failures, Instant lockedUntil) {}
+    private record AttemptState(int failures, Instant lockedUntil, Instant lastFailureAt) {}
 
+    // shortcut: in-memory ConcurrentHashMap for single-instance demo; move to Redis when scaling >1 replica.
     private final Map<String, AttemptState> attempts = new ConcurrentHashMap<>();
 
     public void assertNotLocked(String email) {
@@ -42,12 +43,19 @@ public class LoginProtectionService {
         if (key == null) {
             return 0;
         }
+        Instant now = Instant.now();
+        if (attempts.size() > 500) {
+            Instant windowCutoff = now.minusSeconds(LOCK_DURATION_SECONDS);
+            attempts.entrySet().removeIf(e -> e.getValue().lastFailureAt().isBefore(windowCutoff));
+        }
         AttemptState updated = attempts.compute(key, (k, current) -> {
-            int nextFailures = (current == null ? 0 : current.failures()) + 1;
+            boolean expired = current == null
+                    || current.lastFailureAt().plusSeconds(LOCK_DURATION_SECONDS).isBefore(now);
+            int nextFailures = expired ? 1 : current.failures() + 1;
             Instant lockUntil = nextFailures >= MAX_FAILED_ATTEMPTS
-                    ? Instant.now().plusSeconds(LOCK_DURATION_SECONDS)
+                    ? now.plusSeconds(LOCK_DURATION_SECONDS)
                     : null;
-            return new AttemptState(nextFailures, lockUntil);
+            return new AttemptState(nextFailures, lockUntil, now);
         });
         return updated.failures();
     }
