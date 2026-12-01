@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class TokenBlacklistService {
 
+    // shortcut: in-memory ConcurrentHashMap for single-instance demo; move to Azure Cache for Redis when scaling >1 replica.
     private final Map<String, Instant> revokedTokens = new ConcurrentHashMap<>();
 
     public void revoke(String jti, Instant expiresAt) {

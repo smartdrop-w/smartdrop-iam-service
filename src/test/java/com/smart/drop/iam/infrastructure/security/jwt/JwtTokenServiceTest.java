@@ -37,7 +37,10 @@ class JwtTokenServiceTest {
 
         // Assert
         assertThat(token).isNotBlank();
-        assertThat(token.split("\\.")).hasSize(3);
+        String[] parts = token.split("\\.");
+        assertThat(parts).hasSize(3);
+        String headerJson = new String(java.util.Base64.getUrlDecoder().decode(parts[0]), java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(headerJson).contains("HS256");
 
         ValidateTokenResponseDto validation = jwtTokenService.validateToken(token);
         assertThat(validation.valid()).isTrue();

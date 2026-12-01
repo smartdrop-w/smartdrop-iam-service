@@ -29,7 +29,7 @@ public class JwtTokenService {
     private final TokenBlacklistService blacklistService;
 
     public JwtTokenService(
-            @Value("${authorization.jwt.secret:WriteHereYourSecretStringForTokenSigningCredentialsSecureKey2026SmartDrop}") String secret,
+            @Value("${JWT_SECRET:${authorization.jwt.secret:WriteHereYourSecretStringForTokenSigningCredentialsSecureKey2026SmartDrop}}") String secret,
             @Value("${authorization.jwt.expiration.days:7}") int expirationDays
     ) {
         this(secret, expirationDays, new TokenBlacklistService());
@@ -37,7 +37,7 @@ public class JwtTokenService {
 
     @Autowired
     public JwtTokenService(
-            @Value("${authorization.jwt.secret:WriteHereYourSecretStringForTokenSigningCredentialsSecureKey2026SmartDrop}") String secret,
+            @Value("${JWT_SECRET:${authorization.jwt.secret:WriteHereYourSecretStringForTokenSigningCredentialsSecureKey2026SmartDrop}}") String secret,
             @Value("${authorization.jwt.expiration.days:7}") int expirationDays,
             TokenBlacklistService blacklistService
     ) {
@@ -66,7 +66,7 @@ public class JwtTokenService {
                 .claim("roles", roleNames)
                 .issuedAt(now)
                 .expiration(expiryDate)
-                .signWith(signingKey)
+                .signWith(signingKey, Jwts.SIG.HS256)
                 .compact();
     }
 
