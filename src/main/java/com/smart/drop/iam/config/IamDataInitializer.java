@@ -49,11 +49,28 @@ public class IamDataInitializer implements CommandLineRunner {
     }
 
     private void ensureDemoUser(String fullName, String email, String encodedPassword, List<RoleEntity> roles) {
-        if (userRepository.findByEmail(email).isPresent()) {
+        UserEntity user = userRepository.findByEmail(email).orElse(null);
+        if (user == null) {
+            user = new UserEntity(fullName, email, encodedPassword);
+            user.getRoles().addAll(roles);
+            userRepository.save(user);
             return;
         }
-        UserEntity user = new UserEntity(fullName, email, encodedPassword);
-        user.getRoles().addAll(roles);
-        userRepository.save(user);
+
+        boolean changed = false;
+        if (!passwordEncoder.matches("SmartDrop2026!", user.getPasswordHash())) {
+            user.setPasswordHash(encodedPassword);
+            changed = true;
+        }
+        for (RoleEntity role : roles) {
+            boolean hasRole = user.getRoles().stream().anyMatch(r -> role.getName().equals(r.getName()));
+            if (!hasRole) {
+                user.getRoles().add(role);
+                changed = true;
+            }
+        }
+        if (changed) {
+            userRepository.save(user);
+        }
     }
 }
